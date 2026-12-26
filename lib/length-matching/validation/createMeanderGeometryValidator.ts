@@ -10,7 +10,6 @@ import { isCandidateGeometryValid } from "./isCandidateGeometryValid"
 type MeanderFit = ClearanceInput & { candidate: SegmentCandidate }
 export type MeanderGeometryValidator = {
   isGeometryValid: (meanderPoints: RoutePoint[]) => boolean
-  /** Deepest clear depth of one tooth while every other tooth is flat. */
   getMaximumToothDepth: (toothIndex: number) => number
 }
 

@@ -5,18 +5,16 @@ import { doesSegmentTouchBounds } from "./doesSegmentTouchBounds"
 import { getPointToSegmentDistance } from "./getPointToSegmentDistance"
 import { getSegmentBounds, type Segment } from "./getSegmentBounds"
 
-/** Whether one specific piece of copper is too close to a segment. */
 export type BlockerTest = (segment: Segment) => boolean
 
 type SegmentBlockerInput = {
   segment: Segment
   layer: LayerGeometry
   obstacleMargin: number
-  /** Pads of this connection may touch the segment. */
   terminalConnectionName?: string
 }
 
-/** Find copper that is too close to a segment, as a test for that copper. */
+/** Return a clearance test for the first copper that blocks the segment. */
 export const findSegmentBlocker = ({
   segment,
   layer,
