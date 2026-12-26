@@ -15,6 +15,8 @@
 - `multi-segment-plan.ts`: identify pitch-specific attempts and choose the
   minimum-segment same-tooth-count partial plan.
 - `geometry-validation.ts`: bounds, obstacle, and trace-clearance decisions.
+- `validation/findMaximumToothDepth.ts`: deepest clear depth of one tooth, found
+  by jumping below each blocker instead of probing whole meanders.
 - `visualization/index.ts`: compose the solver debug `GraphicsObject` in draw order.
 - `visualization/color-theme.ts`: the shared `createLengthMatchingColorTheme()` API for all colors and opacity.
 - `visualization/build-*.ts`: create route, obstacle, or candidate graphics only; never resolve colors.

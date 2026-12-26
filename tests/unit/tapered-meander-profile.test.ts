@@ -30,6 +30,7 @@ test("fits a tapered height envelope within one multi-tooth segment", () => {
     targetAddedLength: 3,
     lengthTolerance: 0.001,
     isGeometryValid: () => true,
+    getMaximumToothDepth: () => 2,
   })
 
   expect(attempt.valid).toBe(true)

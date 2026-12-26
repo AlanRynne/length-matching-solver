@@ -41,6 +41,7 @@ test("prefers broad distributed meanders over concentrated or compact alternativ
       targetAddedLength: 3,
       lengthTolerance: 0.001,
       isGeometryValid: () => true,
+      getMaximumToothDepth: () => 5,
     })
   const concentratedAttempt = evaluate({
     toothCount: 1,

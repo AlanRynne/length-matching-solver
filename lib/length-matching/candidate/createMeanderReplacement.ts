@@ -11,7 +11,7 @@ export type MeanderGeometryInput = {
   placement: MeanderPlacement
 }
 
-const CURVE_SEGMENT_COUNT = 6
+export const MEANDER_CURVE_SEGMENT_COUNT = 6
 
 export const createMeanderReplacement = (
   input: MeanderGeometryInput,
@@ -61,8 +61,8 @@ export const createMeanderReplacement = (
         curveStart.y !== lastRoundedPoint.y
       )
         roundedPoints.push(curveStart)
-      for (let segment = 1; segment < CURVE_SEGMENT_COUNT; segment++) {
-        const progress = segment / CURVE_SEGMENT_COUNT
+      for (let segment = 1; segment < MEANDER_CURVE_SEGMENT_COUNT; segment++) {
+        const progress = segment / MEANDER_CURVE_SEGMENT_COUNT
         const remaining = 1 - progress
         roundedPoints.push({
           ...corner,

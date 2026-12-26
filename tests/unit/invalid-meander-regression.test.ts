@@ -31,6 +31,7 @@ test("rejects a non-positive regression prediction without invalid geometry", ()
     targetAddedLength: -1,
     lengthTolerance: 0.001,
     isGeometryValid: () => true,
+    getMaximumToothDepth: () => 2,
   })
 
   expect(attempt.valid).toBe(false)

@@ -62,7 +62,7 @@ test("reuses the full sweep of both teeth and refreshes copper between fits", ()
     obstacleMargin: 0.1,
     layerCount: 4,
   }
-  const validate = createMeanderGeometryValidator(input)
+  const { isGeometryValid: validate } = createMeanderGeometryValidator(input)
   const shallow = createMeanderReplacement({
     ...candidate,
     route,
@@ -87,7 +87,7 @@ test("reuses the full sweep of both teeth and refreshes copper between fits", ()
     ...neighbor,
     route: neighbor.route.map((point) => ({ ...point, z: 2 })),
   }
-  const refit = createMeanderGeometryValidator(input)
+  const { isGeometryValid: refit } = createMeanderGeometryValidator(input)
   expect(refit(negative)).toBe(true)
   expect(refit(positive)).toBe(false)
 })

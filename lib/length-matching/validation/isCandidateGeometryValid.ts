@@ -1,5 +1,4 @@
-import { doBoundsOverlap, isPointInsideBounds } from "@tscircuit/math-utils"
-import { getMinimumSegmentDistance } from "../../route-geometry"
+import { isPointInsideBounds } from "@tscircuit/math-utils"
 import type { RoutePoint } from "../../types"
 import { getLogicalConnectionName } from "../connection-routes"
 import {
@@ -7,9 +6,7 @@ import {
   createMeanderClearanceQuery,
   type MeanderClearanceQuery,
 } from "./createMeanderClearanceQuery"
-import { doesSegmentTouchBounds } from "./doesSegmentTouchBounds"
-import { getPointToSegmentDistance } from "./getPointToSegmentDistance"
-import { getSegmentBounds } from "./getSegmentBounds"
+import { findSegmentBlocker } from "./findSegmentBlocker"
 import { isRetainedSegment } from "./isRetainedSegment"
 
 /** Check candidate bounds, obstacle clearance, and clearance from other connections. */
@@ -33,35 +30,17 @@ export const isCandidateGeometryValid = (
     const start = meanderPoints[index]!
     const end = meanderPoints[index + 1]!
     const segment = { start, end }
+    const isTerminalLead = index === 0 || index === meanderPoints.length - 2
+    const blocker = findSegmentBlocker({
+      segment,
+      layer: getLayerGeometry(start.z),
+      obstacleMargin,
+      terminalConnectionName: isTerminalLead ? connectionName : undefined,
+    })
+    if (!blocker) continue
     // Unchanged straight leads retain their existing clearance state.
     if (hasNewGeometry && isRetainedSegment(segment, getLayerGeometry)) continue
-    const layer = getLayerGeometry(start.z)
-    const segmentBounds = getSegmentBounds(segment, obstacleMargin)
-    const isTerminalLead = index === 0 || index === meanderPoints.length - 2
-    for (const obstacle of layer.getObstaclesNear(segmentBounds)) {
-      if (!doBoundsOverlap(segmentBounds, obstacle.bounds)) continue
-      if (isTerminalLead && obstacle.connectedTo.includes(connectionName))
-        continue
-      if (doesSegmentTouchBounds(segment, obstacle.inflatedBounds)) return false
-    }
-    for (const wire of layer.getWiresNear(segmentBounds)) {
-      if (!doBoundsOverlap(segmentBounds, wire.bounds)) continue
-      if (
-        getMinimumSegmentDistance(start, end, wire.start, wire.end) <
-        wire.clearance
-      )
-        return false
-    }
-    for (const via of layer.getViasNear(segmentBounds)) {
-      if (!doBoundsOverlap(segmentBounds, via.bounds)) continue
-      if (
-        via.allowEndpoint &&
-        (Math.hypot(via.x - start.x, via.y - start.y) <= 1e-8 ||
-          Math.hypot(via.x - end.x, via.y - end.y) <= 1e-8)
-      )
-        continue
-      if (getPointToSegmentDistance(via, segment) < via.clearance) return false
-    }
+    return false
   }
   return true
 }
