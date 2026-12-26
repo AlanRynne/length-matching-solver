@@ -17,18 +17,14 @@ type MaximumToothDepthInput = {
   getLayerGeometry: MeanderClearanceQuery
 }
 
-/** Depths are multiples of maximumDepth / DEPTH_STEP_COUNT. */
 const DEPTH_STEP_COUNT = 2 ** 32
 const POINTS_PER_CORNER = MEANDER_CURVE_SEGMENT_COUNT + 1
 const TOOTH_PIECE_COUNT = 4 * POINTS_PER_CORNER - 1
 
 /**
- * Find the deepest clear depth of one tooth on an otherwise straight segment.
- *
- * Between the depths where a corner radius stops growing, every tooth point
- * moves linearly with depth and every piece keeps its direction. One piece is
- * then too close to one convex blocker over a single interval of depths. Start
- * at the maximum depth and jump below that interval for each blocker found.
+ * Tooth points move linearly with depth until a corner radius stops growing,
+ * so each piece and convex blocker collide over a single interval of depths.
+ * Start at the maximum depth and jump below that interval for each blocker.
  */
 export const findMaximumToothDepth = ({
   candidate,
@@ -102,7 +98,6 @@ export const findMaximumToothDepth = ({
     return null
   }
 
-  // Tooth points change speed where a corner radius reaches its limit.
   const speedChangeDepths = [toothWidth, entry, exitLead]
   let step = DEPTH_STEP_COUNT
   while (step > 0) {
