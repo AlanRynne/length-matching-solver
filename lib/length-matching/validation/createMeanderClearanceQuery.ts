@@ -31,7 +31,7 @@ type BoundedObstacle = {
   inflatedBounds: Bounds
   connectedTo: Obstacle["connectedTo"]
 }
-type LayerGeometry = {
+export type LayerGeometry = {
   originals: BoundedSegment[]
   getObstaclesNear: (bounds: Bounds) => readonly BoundedObstacle[]
   getWiresNear: (bounds: Bounds) => readonly Wire[]

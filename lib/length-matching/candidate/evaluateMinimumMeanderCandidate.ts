@@ -18,6 +18,7 @@ export const evaluateMinimumMeanderCandidate = (input: {
   connectionName: string
   lengthTolerance: number
   isGeometryValid: (meanderPoints: RoutePoint[]) => boolean
+  getMaximumToothDepth: (toothIndex: number) => number
 }): ValidRegressionAttempt | null => {
   const getToothHeightWeights = (profile: {
     toothCount: number

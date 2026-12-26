@@ -20,6 +20,7 @@ export const evaluateMeanderCandidate = (input: {
   targetAddedLength: number
   lengthTolerance: number
   isGeometryValid: (meanderPoints: RoutePoint[]) => boolean
+  getMaximumToothDepth: (toothIndex: number) => number
   getCenterlineDistanceCost?: (meanderPoints: RoutePoint[]) => number | null
 }): RegressionAttempt => {
   const getToothHeightWeights = (profile: {
@@ -35,46 +36,6 @@ export const evaluateMeanderCandidate = (input: {
     )
     const maximumWeight = Math.max(...weights)
     return weights.map((weight) => weight / maximumWeight)
-  }
-  const getMaximumToothDepths = (): number[] => {
-    const maximumToothDepths: number[] = []
-    for (
-      let toothIndex = 0;
-      toothIndex < input.candidate.toothCount;
-      toothIndex++
-    ) {
-      const maximumProfile = Array<number>(input.candidate.toothCount).fill(0)
-      maximumProfile[toothIndex] = input.candidate.maximumDepth
-      const maximumReplacement = createMeanderReplacement({
-        ...input.candidate,
-        route: input.route,
-        toothDepths: maximumProfile,
-      })
-      if (input.isGeometryValid(maximumReplacement)) {
-        maximumToothDepths.push(input.candidate.maximumDepth)
-        continue
-      }
-      let validDepth = 0
-      let invalidDepth = input.candidate.maximumDepth
-      for (
-        let iteration = 0;
-        iteration < DEPTH_SEARCH_ITERATIONS;
-        iteration++
-      ) {
-        const testedDepth = (validDepth + invalidDepth) / 2
-        const testedProfile = Array<number>(input.candidate.toothCount).fill(0)
-        testedProfile[toothIndex] = testedDepth
-        const testedReplacement = createMeanderReplacement({
-          ...input.candidate,
-          route: input.route,
-          toothDepths: testedProfile,
-        })
-        if (input.isGeometryValid(testedReplacement)) validDepth = testedDepth
-        else invalidDepth = testedDepth
-      }
-      maximumToothDepths.push(validDepth)
-    }
-    return maximumToothDepths
   }
   const findCappedDepthProfileForTargetLength = (profile: {
     maximumToothDepths: number[]
@@ -129,7 +90,10 @@ export const evaluateMeanderCandidate = (input: {
     }
   }
   const originalLength = getRouteLength(input.route)
-  const maximumToothDepths = getMaximumToothDepths()
+  const maximumToothDepths = Array.from(
+    { length: input.candidate.toothCount },
+    (_, toothIndex) => input.getMaximumToothDepth(toothIndex),
+  )
   const toothHeightWeights = getToothHeightWeights(input.candidate)
   const maximumDepthLevel = input.candidate.maximumDepth
   const maximumProfile = maximumToothDepths.map((maximumDepth, toothIndex) =>

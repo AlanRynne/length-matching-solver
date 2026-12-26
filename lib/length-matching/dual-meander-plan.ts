@@ -237,7 +237,7 @@ export const selectDualMeanderPlan = (
         route,
         connectionName: input.connectionName,
         lengthTolerance: input.config.lengthTolerance,
-        isGeometryValid: createMeanderGeometryValidator({
+        ...createMeanderGeometryValidator({
           candidate,
           route,
           routedRoutes: routesWithoutCounterpart,
@@ -312,7 +312,7 @@ export const selectDualMeanderPlan = (
       connectionName: input.longerConnectionName,
       targetAddedLength: longerTargetAddedLength,
       lengthTolerance: input.lengthTolerance,
-      isGeometryValid: createMeanderGeometryValidator({
+      ...createMeanderGeometryValidator({
         candidate: longerMinimum.candidate,
         route: longerRoute,
         routedRoutes: routesWithoutShorter,
@@ -334,7 +334,7 @@ export const selectDualMeanderPlan = (
       connectionName: input.shorterConnectionName,
       targetAddedLength: fittedShorterTargetAddedLength,
       lengthTolerance: input.lengthTolerance,
-      isGeometryValid: createMeanderGeometryValidator({
+      ...createMeanderGeometryValidator({
         candidate: shorterMinimum.candidate,
         route: shorterRoute,
         routedRoutes: routesWithLonger,

@@ -241,7 +241,7 @@ export class LengthMatchingSolver extends BaseSolver {
           ? activePair.remainingAddedLength
           : plannedTargetAddedLength.targetAddedLength,
       lengthTolerance: activePair.pair.lengthTolerance,
-      isGeometryValid: createMeanderGeometryValidator({
+      ...createMeanderGeometryValidator({
         candidate,
         route,
         routedRoutes: this.matchedHdRoutes,

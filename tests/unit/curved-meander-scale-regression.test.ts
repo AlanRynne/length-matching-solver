@@ -31,6 +31,7 @@ test("fits a feasible curved meander when linear regression overestimates its sc
     targetAddedLength: 1.4278766054,
     lengthTolerance: 0.001,
     isGeometryValid: () => true,
+    getMaximumToothDepth: () => 1,
   })
 
   expect(attempt.valid).toBe(true)

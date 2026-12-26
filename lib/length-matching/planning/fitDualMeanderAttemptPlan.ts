@@ -124,7 +124,7 @@ export const fitDualMeanderAttemptPlan = (input: {
         connectionName: input.connectionName,
         targetAddedLength: plannedAttempt.targetAddedLength,
         lengthTolerance: input.config.lengthTolerance,
-        isGeometryValid: createMeanderGeometryValidator({
+        ...createMeanderGeometryValidator({
           candidate: minimumAttempt.candidate,
           route,
           routedRoutes: input.excludedRouteIndexes
