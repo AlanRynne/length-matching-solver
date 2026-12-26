@@ -8,9 +8,12 @@ import type {
 } from "../internal-types"
 import { getMeanderQualityScore } from "../meander-quality"
 import { createMeanderReplacement } from "./createMeanderReplacement"
+import { getMeanderAddedLength } from "./getMeanderAddedLength"
 import { replaceSegmentWithMeander } from "./replaceSegmentWithMeander"
 
 const DEPTH_SEARCH_ITERATIONS = 32
+/** Larger than the rounding error between a calculated and a built length. */
+const ADDED_LENGTH_ROUNDING = 1e-10
 
 /** Fit a scale factor over clearance-limited tooth depths and predict a route. */
 export const evaluateMeanderCandidate = (input: {
@@ -43,51 +46,66 @@ export const evaluateMeanderCandidate = (input: {
     originalLength: number
     targetAddedLength: number
   }): { toothDepths: number[]; depthLevel: number } => {
-    let lowerDepthLevel = 0
-    let upperDepthLevel = input.candidate.maximumDepth
-    for (let iteration = 0; iteration < DEPTH_SEARCH_ITERATIONS; iteration++) {
-      const depthLevel = (lowerDepthLevel + upperDepthLevel) / 2
-      const toothDepths = profile.maximumToothDepths.map(
-        (maximumDepth, toothIndex) =>
-          Math.min(
-            maximumDepth,
-            depthLevel * profile.toothHeightWeights[toothIndex]!,
-          ),
-      )
-      const candidateRoute = replaceSegmentWithMeander({
-        ...input.candidate,
-        route: input.route,
-        toothDepths,
-      })
-      const addedLength =
-        getRouteLength({ ...input.route, route: candidateRoute }) -
-        profile.originalLength
-      // A long enough profile lowers the upper bound whether or not it is clear,
-      // so only profiles that are still too short need a clearance check.
-      if (addedLength >= profile.targetAddedLength) {
-        upperDepthLevel = depthLevel
-        continue
-      }
-      // The meander replaces two route points, so slice it back out of the route.
-      const meanderPoints = candidateRoute.slice(
-        input.candidate.segmentIndex,
-        input.candidate.segmentIndex +
-          candidateRoute.length -
-          (input.route.route.length - 2),
-      )
-      if (input.isGeometryValid(meanderPoints)) lowerDepthLevel = depthLevel
-      else upperDepthLevel = depthLevel
-    }
-    const depthLevel = (lowerDepthLevel + upperDepthLevel) / 2
-    return {
-      depthLevel,
-      toothDepths: profile.maximumToothDepths.map((maximumDepth, toothIndex) =>
+    const getToothDepths = (depthLevel: number): number[] =>
+      profile.maximumToothDepths.map((maximumDepth, toothIndex) =>
         Math.min(
           maximumDepth,
           depthLevel * profile.toothHeightWeights[toothIndex]!,
         ),
-      ),
+      )
+    const isTooShort = (toothDepths: number[]): boolean => {
+      const missingLength =
+        profile.targetAddedLength -
+        getMeanderAddedLength({
+          ...input.candidate,
+          route: input.route,
+          toothDepths,
+        })
+      if (Math.abs(missingLength) > ADDED_LENGTH_ROUNDING)
+        return missingLength > 0
+      // Too close to call with rounding, so measure the route itself.
+      const route = replaceSegmentWithMeander({
+        ...input.candidate,
+        route: input.route,
+        toothDepths,
+      })
+      return (
+        getRouteLength({ ...input.route, route }) - profile.originalLength <
+        profile.targetAddedLength
+      )
     }
+    const isClear = (toothDepths: number[]): boolean =>
+      input.isGeometryValid(
+        createMeanderReplacement({
+          ...input.candidate,
+          route: input.route,
+          toothDepths,
+        }),
+      )
+    const findDepthLevels = (
+      isAllowed: (toothDepths: number[]) => boolean,
+    ): { lower: number; upper: number } => {
+      let lower = 0
+      let upper = input.candidate.maximumDepth
+      for (
+        let iteration = 0;
+        iteration < DEPTH_SEARCH_ITERATIONS;
+        iteration++
+      ) {
+        const depthLevel = (lower + upper) / 2
+        if (isAllowed(getToothDepths(depthLevel))) lower = depthLevel
+        else upper = depthLevel
+      }
+      return { lower, upper }
+    }
+    let levels = findDepthLevels(isTooShort)
+    // Search for a clear profile only when copper blocks the target length.
+    if (levels.lower > 0 && !isClear(getToothDepths(levels.lower)))
+      levels = findDepthLevels(
+        (toothDepths) => isTooShort(toothDepths) && isClear(toothDepths),
+      )
+    const depthLevel = (levels.lower + levels.upper) / 2
+    return { depthLevel, toothDepths: getToothDepths(depthLevel) }
   }
   const originalLength = getRouteLength(input.route)
   const maximumToothDepths = Array.from(
