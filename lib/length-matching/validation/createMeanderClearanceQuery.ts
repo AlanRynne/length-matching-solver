@@ -15,6 +15,7 @@ import type {
 } from "../../types"
 import { getLogicalConnectionName } from "../connection-routes"
 import type { SegmentCandidate } from "../internal-types"
+import { createBoundsGrid } from "./createBoundsGrid"
 import { getSegmentBounds, type Segment } from "./getSegmentBounds"
 
 type LayerIndex = RoutePoint["z"]
@@ -32,9 +33,9 @@ type BoundedObstacle = {
 }
 type LayerGeometry = {
   originals: BoundedSegment[]
-  obstacles: BoundedObstacle[]
-  wires: Wire[]
-  vias: Via[]
+  getObstaclesNear: (bounds: Bounds) => readonly BoundedObstacle[]
+  getWiresNear: (bounds: Bounds) => readonly Wire[]
+  getViasNear: (bounds: Bounds) => readonly Via[]
 }
 
 export type MeanderClearanceQuery = (z: LayerIndex) => LayerGeometry
@@ -169,7 +170,12 @@ export const createMeanderClearanceQuery = (
           })
       }
     }
-    const geometry = { originals, obstacles, wires, vias }
+    const geometry: LayerGeometry = {
+      originals,
+      getObstaclesNear: createBoundsGrid(obstacles),
+      getWiresNear: createBoundsGrid(wires),
+      getViasNear: createBoundsGrid(vias),
+    }
     layers.set(z, geometry)
     return geometry
   }
