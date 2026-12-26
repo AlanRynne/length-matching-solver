@@ -14,6 +14,13 @@ import { replaceSegmentWithMeander } from "./replaceSegmentWithMeander"
 const DEPTH_SEARCH_ITERATIONS = 32
 const ADDED_LENGTH_ROUNDING = 1e-10
 
+type FittedDepthProfile = {
+  toothDepths: number[]
+  depthLevel: number
+  /** Copper stops this profile before it reaches the target length. */
+  isBlocked: boolean
+}
+
 /** Fit a scale factor over clearance-limited tooth depths and predict a route. */
 export const evaluateMeanderCandidate = (input: {
   candidate: SegmentCandidate
@@ -44,7 +51,7 @@ export const evaluateMeanderCandidate = (input: {
     toothHeightWeights: number[]
     originalLength: number
     targetAddedLength: number
-  }): { toothDepths: number[]; depthLevel: number } => {
+  }): FittedDepthProfile => {
     const getToothDepths = (depthLevel: number): number[] =>
       profile.maximumToothDepths.map((maximumDepth, toothIndex) =>
         Math.min(
@@ -98,12 +105,17 @@ export const evaluateMeanderCandidate = (input: {
       return { lower, upper }
     }
     let levels = findDepthLevels(isTooShort)
-    if (levels.lower > 0 && !isClear(getToothDepths(levels.lower)))
+    let isBlocked = false
+    if (levels.lower > 0 && !isClear(getToothDepths(levels.lower))) {
       levels = findDepthLevels(
         (toothDepths) => isTooShort(toothDepths) && isClear(toothDepths),
       )
-    const depthLevel = (levels.lower + levels.upper) / 2
-    return { depthLevel, toothDepths: getToothDepths(depthLevel) }
+      isBlocked = isTooShort(getToothDepths(levels.upper))
+    }
+    const depthLevel = isBlocked
+      ? levels.lower
+      : (levels.lower + levels.upper) / 2
+    return { depthLevel, toothDepths: getToothDepths(depthLevel), isBlocked }
   }
   const originalLength = getRouteLength(input.route)
   const maximumToothDepths = Array.from(
@@ -158,7 +170,7 @@ export const evaluateMeanderCandidate = (input: {
     input.targetAddedLength,
     maximumAddedLength,
   )
-  const fittedProfile =
+  const fittedProfile: FittedDepthProfile =
     input.targetAddedLength > 0 && matchedAddedLength > 0
       ? findCappedDepthProfileForTargetLength({
           maximumToothDepths,
@@ -171,6 +183,7 @@ export const evaluateMeanderCandidate = (input: {
           toothDepths: maximumProfile.map((maximumDepth) =>
             Math.max(0, maximumDepth * regressionPredictedScaleFactor),
           ),
+          isBlocked: false,
         }
   const predictedScaleFactor = fittedProfile.depthLevel / maximumDepthLevel
   const predictedToothDepths = fittedProfile.toothDepths
@@ -181,7 +194,10 @@ export const evaluateMeanderCandidate = (input: {
   })
   const addedLength =
     getRouteLength({ ...input.route, route: predictedRoute }) - originalLength
-  const resultingError = Math.abs(matchedAddedLength - addedLength)
+  // A blocked profile can still be one part of a multi-segment match.
+  const resultingError = fittedProfile.isBlocked
+    ? 0
+    : Math.abs(matchedAddedLength - addedLength)
   const meanderPoints = createMeanderReplacement({
     ...input.candidate,
     route: input.route,
