@@ -101,16 +101,20 @@ export const evaluateMeanderCandidate = (input: {
       const addedLength =
         getRouteLength({ ...input.route, route: candidateRoute }) -
         profile.originalLength
-      const meanderPoints = createMeanderReplacement({
-        ...input.candidate,
-        route: input.route,
-        toothDepths,
-      })
-      if (!input.isGeometryValid(meanderPoints)) {
+      // A long enough profile lowers the upper bound whether or not it is clear,
+      // so only profiles that are still too short need a clearance check.
+      if (addedLength >= profile.targetAddedLength) {
         upperDepthLevel = depthLevel
         continue
       }
-      if (addedLength < profile.targetAddedLength) lowerDepthLevel = depthLevel
+      // The meander replaces two route points, so slice it back out of the route.
+      const meanderPoints = candidateRoute.slice(
+        input.candidate.segmentIndex,
+        input.candidate.segmentIndex +
+          candidateRoute.length -
+          (input.route.route.length - 2),
+      )
+      if (input.isGeometryValid(meanderPoints)) lowerDepthLevel = depthLevel
       else upperDepthLevel = depthLevel
     }
     const depthLevel = (lowerDepthLevel + upperDepthLevel) / 2
