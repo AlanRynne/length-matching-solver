@@ -35,16 +35,16 @@ export const isCandidateGeometryValid = (
     const segment = { start, end }
     // Unchanged straight leads retain their existing clearance state.
     if (hasNewGeometry && isRetainedSegment(segment, getLayerGeometry)) continue
-    const layer = getLayerGeometry(start.z)
+    const { obstacles, wires, vias } = getLayerGeometry(start.z)
     const segmentBounds = getSegmentBounds(segment, obstacleMargin)
     const isTerminalLead = index === 0 || index === meanderPoints.length - 2
-    for (const obstacle of layer.getObstaclesNear(segmentBounds)) {
+    for (const obstacle of obstacles) {
       if (!doBoundsOverlap(segmentBounds, obstacle.bounds)) continue
       if (isTerminalLead && obstacle.connectedTo.includes(connectionName))
         continue
       if (doesSegmentTouchBounds(segment, obstacle.inflatedBounds)) return false
     }
-    for (const wire of layer.getWiresNear(segmentBounds)) {
+    for (const wire of wires) {
       if (!doBoundsOverlap(segmentBounds, wire.bounds)) continue
       if (
         getMinimumSegmentDistance(start, end, wire.start, wire.end) <
@@ -52,7 +52,7 @@ export const isCandidateGeometryValid = (
       )
         return false
     }
-    for (const via of layer.getViasNear(segmentBounds)) {
+    for (const via of vias) {
       if (!doBoundsOverlap(segmentBounds, via.bounds)) continue
       if (
         via.allowEndpoint &&
