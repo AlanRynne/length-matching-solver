@@ -14,13 +14,7 @@ const CORNER_LENGTH_PER_RADIUS = Array.from(
   },
 ).reduce((total, length) => total + length, 0)
 
-/**
- * Calculate how much length a meander adds without building its points.
- *
- * A square tooth adds twice its depth. Rounding a corner replaces two straight
- * runs of one radius each with the corner's chords. The result matches the
- * route built by createMeanderReplacement up to floating-point rounding.
- */
+/** Must match the corner rounding in createMeanderReplacement. */
 export const getMeanderAddedLength = (input: MeanderGeometryInput): number => {
   const segmentLength = getSegmentLength(
     input.route.route[input.segmentIndex]!,
@@ -35,7 +29,6 @@ export const getMeanderAddedLength = (input: MeanderGeometryInput): number => {
   let previousDepth = Infinity
   for (let toothIndex = 0; toothIndex < input.toothCount; toothIndex++) {
     const depth = input.toothDepths[toothIndex]!
-    // createMeanderReplacement leaves out teeth without depth.
     if (depth === 0) continue
     const entry = leadLength + toothIndex * input.toothPitch
     const gap = entry - previousExit

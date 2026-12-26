@@ -12,7 +12,6 @@ import { getMeanderAddedLength } from "./getMeanderAddedLength"
 import { replaceSegmentWithMeander } from "./replaceSegmentWithMeander"
 
 const DEPTH_SEARCH_ITERATIONS = 32
-/** Larger than the rounding error between a calculated and a built length. */
 const ADDED_LENGTH_ROUNDING = 1e-10
 
 /** Fit a scale factor over clearance-limited tooth depths and predict a route. */
@@ -63,7 +62,7 @@ export const evaluateMeanderCandidate = (input: {
         })
       if (Math.abs(missingLength) > ADDED_LENGTH_ROUNDING)
         return missingLength > 0
-      // Too close to call with rounding, so measure the route itself.
+      // Rounding could flip the result this close to the target.
       const route = replaceSegmentWithMeander({
         ...input.candidate,
         route: input.route,
@@ -99,7 +98,6 @@ export const evaluateMeanderCandidate = (input: {
       return { lower, upper }
     }
     let levels = findDepthLevels(isTooShort)
-    // Search for a clear profile only when copper blocks the target length.
     if (levels.lower > 0 && !isClear(getToothDepths(levels.lower)))
       levels = findDepthLevels(
         (toothDepths) => isTooShort(toothDepths) && isClear(toothDepths),

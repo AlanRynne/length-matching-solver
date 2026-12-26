@@ -21,14 +21,11 @@ test("calculates the same added length as the built meander route", () => {
   const depthProfiles = [
     [0, 0, 0, 0],
     [3, 3, 3, 3],
-    // Shallow teeth, where the depth limits every corner radius.
     [0.1, 0.2, 0.05, 0.3],
-    // Left out teeth widen the gap next to their neighbors.
     [0, 2.5, 0, 2.5],
     [4, 0, 0, 0.7],
     [0.9, 1.4, 5, 0],
   ]
-  // The larger pitch leaves leads that are shorter than a tooth is wide.
   for (const toothPitch of [0.6, 2, 2.8]) {
     for (const toothDepths of depthProfiles) {
       const input = {
