@@ -7,7 +7,6 @@ import type { MeanderClearanceQuery } from "./createMeanderClearanceQuery"
 import { type BlockerTest, findSegmentBlocker } from "./findSegmentBlocker"
 import { isRetainedSegment } from "./isRetainedSegment"
 
-type ToothPiece = { start: RoutePoint; end: RoutePoint }
 type ToothBlocker = { pieceIndex: number; isBlocked: BlockerTest }
 type MaximumToothDepthInput = {
   candidate: SegmentCandidate
@@ -81,10 +80,6 @@ export const findMaximumToothDepth = ({
       z: origin.z,
     }
   }
-  const getToothPiece = (pieceIndex: number, depth: number): ToothPiece => ({
-    start: getToothPoint(pieceIndex, depth),
-    end: getToothPoint(pieceIndex + 1, depth),
-  })
   const findBlocker = (depth: number): ToothBlocker | null => {
     let start = getToothPoint(0, depth)
     for (let pieceIndex = 0; pieceIndex < TOOTH_PIECE_COUNT; pieceIndex++) {
@@ -114,10 +109,13 @@ export const findMaximumToothDepth = ({
     const depth = step * depthStep
     const blocker = findBlocker(depth)
     if (!blocker) return depth
-    const isBlockedAtStep = (testedStep: number): boolean =>
-      blocker.isBlocked(
-        getToothPiece(blocker.pieceIndex, testedStep * depthStep),
-      )
+    const isBlockedAtStep = (testedStep: number): boolean => {
+      const testedDepth = testedStep * depthStep
+      return blocker.isBlocked({
+        start: getToothPoint(blocker.pieceIndex, testedDepth),
+        end: getToothPoint(blocker.pieceIndex + 1, testedDepth),
+      })
+    }
     let clearStep = 0
     for (const speedChangeDepth of speedChangeDepths)
       if (speedChangeDepth < depth)
