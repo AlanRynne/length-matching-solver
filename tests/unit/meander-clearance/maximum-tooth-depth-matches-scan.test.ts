@@ -76,14 +76,25 @@ test("finds the deepest clear tooth depth that a dense scan finds", () => {
         layerCount: 2,
         bounds,
       })
-    const isDepthClear = (depth: number): boolean =>
-      isGeometryValid(
-        createMeanderReplacement({ ...candidate, route, toothDepths: [depth] }),
-      )
     let scanned = candidate.maximumDepth
-    while (scanned > 0 && !isDepthClear(scanned)) scanned -= scanStep
+    while (
+      scanned > 0 &&
+      !isGeometryValid(
+        createMeanderReplacement({
+          ...candidate,
+          route,
+          toothDepths: [scanned],
+        }),
+      )
+    )
+      scanned -= scanStep
     const depth = getMaximumToothDepth(0)
-    expect(isDepthClear(depth)).toBe(true)
+    const deepestTooth = createMeanderReplacement({
+      ...candidate,
+      route,
+      toothDepths: [depth],
+    })
+    expect(isGeometryValid(deepestTooth)).toBe(true)
     expect(depth).toBeGreaterThanOrEqual(scanned)
     expect(depth - scanned).toBeLessThanOrEqual(scanStep)
     return depth
